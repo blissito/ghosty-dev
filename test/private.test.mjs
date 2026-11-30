@@ -147,6 +147,8 @@ test('merge en repo privado corre el deploy declarado, espera el 200 y deja el m
     assert.match(noteBody, /📝 \*\*Nota\*\* \(ghosty-dev\)/);
     assert.ok(noteBody.includes(`<!-- ghosty-dev:deploy ok sha=${head} -->`), noteBody);
     assert.ok(!db.calls.some((c) => c.some((a) => String(a).includes('/actions/runs?'))), 'no lee runs de Actions');
+    // Un Deployment `production` del commit, en curso y luego exitoso: gs lo usa para limpiar TODO lo que incluye.
+    assert.deepEqual(db.deployments.map((d) => [d.sha, d.environment, d.statuses]), [[head, 'production', ['in_progress', 'success']]]);
     const n = s.run('next', '--json');
     assert.notEqual(JSON.parse(n.out).step, 'deploy', n.out);
     const sh = s.run('show', '--pr', '81');

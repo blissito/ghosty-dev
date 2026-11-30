@@ -152,6 +152,15 @@ if (group === 'label' && verb === 'create') {
     out(page((db.prs.find((p) => String(p.number) === m[1]).comments ?? []).map((c) => ({ body: c.body, user: { login: c.author?.login, type: c.author?.type }, created_at: c.createdAt }))));
   }
   else if ((m = path.match(/pulls\/(\d+)\/comments$/))) out(page(db.prs.find((p) => String(p.number) === m[1])?.reviewComments ?? []));
+  else if (path.endsWith('/deployments') && method === 'POST') {
+    const d = { id: 7000 + (db.deployments ?? []).length, sha: body.ref, environment: body.environment, statuses: [] };
+    (db.deployments ??= []).push(d);
+    out({ id: d.id, sha: d.sha });
+  } else if ((m = path.match(/deployments\/(\d+)\/statuses$/)) && method === 'POST') {
+    const d = (db.deployments ?? []).find((x) => String(x.id) === m[1]);
+    if (d) (d.statuses ??= []).push(body.state);
+    out({ state: body.state });
+  }
   else if (path.endsWith('/deployments')) out((db.deployments ?? []).filter((d) => d.sha === q.get('sha')).map((d) => ({ id: d.id, sha: d.sha })));
   else if ((m = path.match(/deployments\/(\d+)\/statuses$/))) out((db.deployments ?? []).filter((d) => String(d.id) === m[1]).map((d) => ({ state: 'success', environment_url: d.url })));
   else if ((m = path.match(/issues\/(\d+)\/comments$/))) {

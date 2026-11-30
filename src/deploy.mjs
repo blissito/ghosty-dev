@@ -47,6 +47,22 @@ function prOfCommit(sha) {
   return p?.number ?? null;
 }
 
+// Nunca frena el deploy: sin permiso o sin red, sólo se avisa.
+export function startDeployment(sha, onNote = () => {}) {
+  const d = api('POST', `${REPO}/deployments`, { ref: sha, environment: 'production', auto_merge: false, required_contexts: [], description: 'ghosty-dev deploy' }, { allowFail: true });
+  if (!d?.id) {
+    onNote('No pude registrar el Deployment en GitHub (sigue el deploy; la nota del PR basta).');
+    return null;
+  }
+  api('POST', `${REPO}/deployments/${d.id}/statuses`, { state: 'in_progress' }, { allowFail: true });
+  return d.id;
+}
+
+export function finishDeployment(id, ok, url) {
+  if (!id) return;
+  api('POST', `${REPO}/deployments/${id}/statuses`, { state: ok ? 'success' : 'failure', ...(url ? { environment_url: url } : {}) }, { allowFail: true });
+}
+
 export async function deploy(prArg, { onNote = () => {}, stream = 'stdout' } = {}) {
   const top = repoTop();
   if (!top) throw new UserError('deploy se corre dentro del clon del repo.');
@@ -76,9 +92,13 @@ export async function deploy(prArg, { onNote = () => {}, stream = 'stdout' } = {
   const prNumber = pr?.number ?? prOfCommit(sha);
   if (!pr && prNumber) pr = api('GET', `${REPO}/pulls/${prNumber}`, undefined, { allowFail: true });
   onNote(`Deploy de ${base} (${sha.slice(0, 7)}): ${cfg.deploy}`);
+  // Un GitHub Deployment `production` por commit: Ghosty Studio lo lee y da por desplegado TODO PR que ese commit ya
+  // incluya (un deploy de main limpia todas las tarjetas, no sólo la del PR que se nombró).
+  const deployment = startDeployment(sha, onNote);
   const code = await runCommand(cfg.deploy, top, stream);
   const check = code === 0 && cfg.deployCheck ? await waitHealthy(cfg.deployCheck, { onNote }) : null;
   const ok = code === 0 && (check ? check.ok : true);
+  finishDeployment(deployment, ok, cfg.deployCheck);
   // A la bitácora: el primer pendiente que el PR cierra (si no cierra ninguno, el PR). Sin PR, sólo se dice.
   const target = pr?.number ? closingRefs(pr.body ?? '').find((n) => n !== pr.number) ?? pr.number : null;
   let noted = null;
