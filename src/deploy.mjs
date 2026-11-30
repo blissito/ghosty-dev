@@ -50,8 +50,8 @@ function prOfCommit(sha) {
 export async function deploy(prArg, { onNote = () => {}, stream = 'stdout' } = {}) {
   const top = repoTop();
   if (!top) throw new UserError('deploy se corre dentro del clon del repo.');
+  // El `deploy:` se lee después del pull (30-nov: el clon local no traía aún el .ghosty/dev.md recién mergeado).
   let cfg = deployConfig(top);
-  if (!cfg.deploy) throw new UserError(`Este repo no declara su deploy: ${DEPLOY_HOWTO}.`);
   const info = api('GET', REPO, undefined, { allowFail: true }) ?? {};
   let pr = null;
   if (prArg !== undefined && prArg !== null) {
@@ -72,6 +72,7 @@ export async function deploy(prArg, { onNote = () => {}, stream = 'stdout' } = {
   const sha = git(['rev-parse', 'HEAD'], { cwd: top }).trim();
   // Lo que declara la base ya actualizada (el pull pudo traer un deploy: nuevo).
   cfg = deployConfig(top).deploy ? deployConfig(top) : cfg;
+  if (!cfg.deploy) throw new UserError(`Este repo no declara su deploy: ${DEPLOY_HOWTO}.`);
   const prNumber = pr?.number ?? prOfCommit(sha);
   if (!pr && prNumber) pr = api('GET', `${REPO}/pulls/${prNumber}`, undefined, { allowFail: true });
   onNote(`Deploy de ${base} (${sha.slice(0, 7)}): ${cfg.deploy}`);
