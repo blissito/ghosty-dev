@@ -61,6 +61,11 @@ export function ciWithoutGate(ci = '') {
   return ci.split('\n').filter((l) => !GATE_MENTION.test(l)).join('\n');
 }
 
+// Texto donde se busca el verde: sin los renglones que citan los checks de la puerta por nombre. Puro.
+export function ciGreenText(ci = '') {
+  return ci.split('\n').filter((l) => !/ghosty-dev\/(evidencia|redisparo)/i.test(l)).join('\n');
+}
+
 // El primer renglón de la sección CI que dispara el rojo (o null). Puro.
 export function ciRedLine(ci = '') {
   return ciWithoutGate(ci).split('\n').find((l) => CI_RED.test(l))?.trim() ?? null;
@@ -114,7 +119,9 @@ export function validateEvidence(md, issueBody = '') {
   const ci = ciWithoutGate(section(s, 'ci') ?? '');
   if (!section(s, 'ci')) errors.push('Falta «CI» (resultado y liga del run).');
   else if (CI_RED.test(ci)) errors.push(`El CI está en rojo (renglón que lo dice: «${ciRedLine(section(s, 'ci') ?? '')}»): no se cierra un pendiente con CI rojo. Si el renglón habla de la puerta, nómbrala como «ghosty-dev/evidencia».`);
-  else if (!CI_GREEN.test(ci)) errors.push('«CI» debe decir el resultado (✅ / verde / passed).');
+  // El verde se busca en todos los renglones salvo los que nombran el check de la puerta: «✅ verde (typegen + tsc); la
+  // puerta queda pendiente de esta evidencia» es CI verde (Formmy #164, 30-nov: se rechazó 3 veces por ese renglón).
+  else if (!CI_GREEN.test(ciGreenText(section(s, 'ci') ?? ''))) errors.push('«CI» debe decir el resultado (✅ / verde / passed).');
 
   // El flujo principal ejercido con sesión (Formmy, filas 44 y 46): smoke, revisión y evidencia pasaron con el chat
   // roto porque nadie lo usó. Se exige el renglón con su prueba (captura o salida), o «no aplica» con el motivo.
