@@ -861,7 +861,7 @@ try {
   } else if (command === 'evidence') {
     const r = await gsGate(cmd.evidence(num(arg), values.file, { pr: values.pr === undefined ? undefined : num(values.pr, '--pr <m>') }));
     await writer.claimBeat(num(arg));
-    print(r, (x) => `Evidencia publicada en #${x.number}${x.url ? `: ${x.url}` : ''}.${gateLine(x)}${x.awaitingPerson?.length ? `\n  Falta tu verificación: ${x.awaitingPerson.join('; ')} → ghosty-dev confirm ${x.number} --criterion <i>` : ''}`);
+    print(r, (x) => `Evidencia publicada en #${x.number}${x.url ? `: ${x.url}` : ''}.${gateLine(x)}${x.awaitingPerson?.length ? `\n  Por verificar tú: ${x.awaitingPerson.join('; ')} → ghosty-dev confirm ${x.number} --criterion <i>` : ''}`);
   } else if (command === 'block') {
     const r = cmd.block(num(arg), values.by === undefined ? undefined : (() => { const b = refOf(values.by, '--by <m>'); return b.repo ? b : b.n; })(), { reason: values.reason, person: values.person === true });
     print(r, (x) =>

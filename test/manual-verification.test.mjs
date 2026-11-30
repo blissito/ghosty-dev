@@ -48,14 +48,15 @@ test('pendingVerification: falta hasta que una persona de confianza confirma; va
   assert.equal(manualCriteria(withManual()).length, 1);
 });
 
-test('la puerta no marca fallo: reporta «Falta tu verificación» en `awaiting` y queda lista al confirmar', () => {
+test('la puerta queda verde con un [~]: lo reporta «por verificar tú» (informativo) en `awaiting` y lo marca confirmado al confirmar', () => {
   const ev = { body: formatEvidence(3, withManual()) };
   const rev = { body: formatRevision(3, SHA, revisionMd()) };
   const head = { sha: SHA };
   const waiting = evaluatePullRequest({ body: 'Closes #3', head }, () => ({ body: ISSUE, comments: [rev, ev] }));
   assert.equal(waiting.ok, true);
   assert.deepEqual(waiting.awaiting, [CRIT]);
-  assert.ok(waiting.lines.some((l) => /Falta tu verificación: \/admin/.test(l)));
+  assert.deepEqual(waiting.failures, []);
+  assert.ok(waiting.lines.some((l) => /Por verificar tú \(informativo\): \/admin/.test(l)));
   const done = evaluatePullRequest({ body: 'Closes #3', head }, () => ({ body: ISSUE, comments: [rev, ev, confirmation()] }));
   assert.deepEqual([done.ok, done.awaiting], [true, []]);
   assert.ok(done.lines.some((l) => /confirmada por @bliss/.test(l)));
@@ -67,7 +68,7 @@ test('ghosty-dev confirm: publica el rastro, exige un [~] declarado y rechaza í
   assert.match(s.run('confirm', '5', '--criterion', '2').err, /no tiene evidencia válida/);
   const pub = s.run('evidence', '5', '--file', s.write('e.md', withManual()));
   assert.equal(pub.code, 0, pub.err);
-  assert.match(pub.out, /Falta tu verificación: \/admin/);
+  assert.match(pub.out, /Por verificar tú: \/admin/);
   // El criterio 1 no se declaró [~].
   assert.match(s.run('confirm', '5', '--criterion', '1').err, /no está declarado como «- \[~\]»/);
   assert.notEqual(s.run('confirm', '5', '--criterion', '9').code, 0);

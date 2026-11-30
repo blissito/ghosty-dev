@@ -97,7 +97,8 @@ export function evaluatePullRequest(pr, fetchIssue, external = null, { unlinked 
   // Cada causa que falla va también a `failures`: main() la imprime como anotación ::error (gs la lee por
   // /check-runs/{id}/annotations; la primera es la causa principal).
   const failures = [];
-  // Criterios `[~]` que una persona debe confirmar: no son fallo (CI no se pone rojo), pero el merge espera.
+  // Criterios `[~]` que una persona debe confirmar: INFORMADOS (la puerta queda verde) y salen como «por verificar tú».
+  // No frenan la puerta: lo que decide si se mezcla sin la persona es quien mezcla (gs no hace merge solo con uno abierto).
   const awaiting = [];
   const fail = (line) => {
     lines.push(line);
@@ -141,7 +142,7 @@ export function evaluatePullRequest(pr, fetchIssue, external = null, { unlinked 
       for (const c of pv.confirmed) lines.push(`#${n}: verificación de la persona confirmada por @${c.by ?? '?'}: ${c.criterion}.`);
       for (const m of pv.missing) {
         awaiting.push(m.criterion);
-        lines.push(`#${n}: Falta tu verificación: ${m.criterion} — comprueba: ${m.check} (ghosty-dev confirm ${n} --criterion <i>).`);
+        lines.push(`#${n}: Por verificar tú (informativo): ${m.criterion} — comprueba: ${m.check} (ghosty-dev confirm ${n} --criterion <i>).`);
       }
     } else {
       fail(`#${n}: sin comentario de evidencia válido (ghosty-dev evidence ${n} --file evidencia.md).`);
@@ -225,23 +226,10 @@ export function main() {
   const { ok, lines, informative, failures, awaiting = [] } = evaluatePullRequest(pr, fetchIssue, external, { unlinked, prCommits, preview });
   if (informative) console.log(annotation(lines[0], 'warning'));
   for (const f of failures) console.log(annotation(f));
-  // Estado «pendiente de la persona»: el job termina sin rojo, pero el contexto obligatorio queda `pending` (commit status
-  // con el mismo nombre) hasta que la persona confirme; al confirmar, la puerta vuelve a correr y lo pasa a `success`.
-  let exit = ok ? 0 : 1;
-  if (ok && pr.head?.sha) {
-    const sha = pr.head.sha;
-    if (awaiting.length) {
-      const desc = `Falta tu verificación: ${awaiting.join('; ')}`.slice(0, 140);
-      if (!setStatus(gh, sha, 'pending', desc)) {
-        // Falla cerrada: sin poder marcar «pendiente» no se deja pasar en verde un criterio sin confirmar.
-        lines.push('No pude marcar la puerta como pendiente (¿falta `statuses: write` en el workflow?): se bloquea hasta que se pueda.');
-        console.log(annotation(lines.at(-1)));
-        exit = 1;
-      }
-    } else if (hasPendingStatus(gh, sha)) {
-      setStatus(gh, sha, 'success', 'Verificación de la persona confirmada');
-    }
-  }
+  // Los criterios `[~]` sin confirmar son informativos: la puerta queda verde. Un status `pending` de una versión anterior
+  // de la puerta («Falta tu verificación») se pasa a verde para que no siga frenando el contexto obligatorio.
+  const exit = ok ? 0 : 1;
+  if (ok && pr.head?.sha && hasPendingStatus(gh, pr.head.sha)) setStatus(gh, pr.head.sha, 'success', awaiting.length ? `Por verificar tú: ${awaiting.join('; ')}`.slice(0, 140) : 'Verificación de la persona confirmada');
   report(lines);
   process.exit(exit);
 }
