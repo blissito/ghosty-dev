@@ -164,7 +164,8 @@ test('revisión por check externo: otra identidad, atada al commit exacto', () =
   assert.equal(r.ok, true);
   assert.match(r.lines[0], /por el check «Ghosty Review»/);
   // Con hallazgos (neutral), o corriendo: no pasa.
-  assert.match(gate([check({ conclusion: 'neutral' })]).lines[0], /hallazgos abiertos/);
+  // El revisor comenta, no bloquea (30-nov): sus hallazgos son informativos para la puerta.
+  assert.match(gate([check({ conclusion: 'neutral' })]).lines[0], /Informativo: .*dejó hallazgos/);
   assert.match(gate([check({ status: 'in_progress', conclusion: null })]).lines[0], /sigue corriendo/);
   // Un check de otro commit, de otra app o con otro nombre no cuenta: se cae a la revisión por comentario.
   for (const other of [{ head_sha: 'f'.repeat(40) }, { app: { slug: 'otra-app' } }, { name: 'Otra cosa' }]) {

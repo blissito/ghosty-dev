@@ -119,12 +119,12 @@ export function evaluatePullRequest(pr, fetchIssue, external = null, { unlinked 
     const rev = findRevisionFor(issue.comments, sha);
     if (external?.state === 'passed') {
       lines.push(`#${n}: revisión del commit ${short} por el check «${external.name}» (${external.app}), sin hallazgos.`);
+    } else if (external && external.state === 'pending') {
+      fail(`#${n}: el check «${external.name}» del commit ${short} sigue corriendo.`);
     } else if (external && external.state !== 'missing') {
-      fail(
-        external.state === 'pending'
-          ? `#${n}: el check «${external.name}» del commit ${short} sigue corriendo.`
-          : `#${n}: el check «${external.name}» del commit ${short} dejó hallazgos abiertos.`,
-      );
+      // El revisor comenta, no bloquea (30-nov): sus hallazgos se leen en su check y en el PR; quien mergea decide.
+      // gs no hace merge SOLO con hallazgos abiertos (exige la revisión limpia), así que el automerge sigue esperando.
+      lines.push(`Informativo: #${n}: el check «${external.name}» del commit ${short} dejó hallazgos; léelos antes de hacer merge.`);
     } else if (!rev) {
       fail(`#${n}: falta la revisión del commit ${short} (ghosty-dev review ${n}).`);
     } else if (rev.open > 0) {
