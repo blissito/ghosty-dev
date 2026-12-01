@@ -133,7 +133,11 @@ export function validateEvidence(md, issueBody = '') {
   if (wanted.length) {
     const given = parseChecklist(section(s, 'criterios'));
     for (const c of wanted) {
-      const hit = given.find((g) => norm(manualParts(g.text).criterion) === norm(c.text));
+      // «- [x] <criterio> — <cómo se comprobó>» también cuenta: el escritor suele anotar su prueba en el mismo renglón
+      // (Formmy #177, 30-nov: tres criterios con prueba se rechazaron como «sin cumplir» por el sufijo).
+      const want = norm(c.text);
+      const hit = given.find((g) => norm(manualParts(g.text).criterion) === want) ??
+        given.find((g) => !g.pending && [...g.text.matchAll(/\s+[—–]\s+|\s+--?\s+|:\s+|\s+\(/g)].some((m) => norm(g.text.slice(0, m.index)) === want));
       if (hit?.pending) {
         const { check } = manualParts(hit.text);
         if (check.length < MANUAL_MIN) errors.push(`Criterio «${c.text}» marcado [~] sin «qué comprobar»: escribe «- [~] ${c.text} — verificación de la persona: <qué debe comprobar y cómo, mínimo ${MANUAL_MIN} caracteres>».`);

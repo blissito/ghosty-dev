@@ -233,3 +233,11 @@ test('la prosa que habla de la puerta no es CI en rojo, y el error dice qué ren
   assert.match(validateEvidence(other, ISSUE).errors.join(), /«lint: failure en CI»/);
   assert.equal(ciRedLine('verde\nlint: failure'), 'lint: failure');
 });
+
+test('un criterio marcado [x] con su prueba en el mismo renglón cuenta como cumplido (Formmy #177)', () => {
+  const md = (c) => `## Qué se hizo\nx\n\n## Verificación\n\`\`\`\n$ npm test\nok\n\`\`\`\n\n## CI\n✅ passed\n\n## Flujo principal probado con sesión\nno aplica: sin interfaz para nada\n\n## Criterios de aceptación\n${c}\n`;
+  const issue = '## Criterios de aceptación\n- [ ] Cada fila abre su liga publicada (o Crear)\n';
+  assert.equal(validateEvidence(md('- [x] Cada fila abre su liga publicada (o Crear) — prueba en misLandings.test.ts'), issue).ok, true);
+  assert.equal(validateEvidence(md('- [x] Cada fila abre su liga publicada (o Crear): 4 casos pasan'), issue).ok, true);
+  assert.equal(validateEvidence(md('- [x] Cada fila abre su liga publicada (o Crear) y otra cosa'), issue).ok, false);
+});
