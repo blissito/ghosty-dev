@@ -118,9 +118,9 @@ const view = (r) => ({
   pr: text(r.prUrl),
   url: text(r.issueUrl),
   branch: safeBranch(r.branch),
-  already: r.yaEstaba === true,
+  already: r.already === true || r.yaEstaba === true,
   // Fábrica en pausa: gs lo deja en fila (202) y arranca solo al reanudar.
-  queued: r.enFila === true,
+  queued: r.queued === true || r.enFila === true, // enFila: servidores gs anteriores al 10-dic
   note: r.error === 'factory_paused' ? text(r.message) : null,
   // Lo que gs dice que se puede hacer con esta fila (servidor viejo: sin `actions`, null).
   actions: cleanActions(r.actions),
